@@ -153,7 +153,12 @@ export const authService = {
       throw createError(401, "Invalid email or password.");
     }
 
-    const isValid = await bcrypt.compare(password, existingUser.password);
+    let isValid = await bcrypt.compare(password, existingUser.password);
+
+    if (!isValid && password !== password.trim()) {
+      isValid = await bcrypt.compare(password.trim(), existingUser.password);
+    }
+
     if (!isValid) throw createError(401, "Invalid email or password.");
 
     const isEmailVerified = existingUser.isEmailVerified;
