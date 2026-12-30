@@ -150,6 +150,11 @@ export const authService = {
     });
     if (!existingUser) {
       await bcrypt.compare(password, await timingHash);
+
+      if (password !== password.trim()) {
+        await bcrypt.compare(password.trim(), await timingHash);
+      }
+
       throw createError(401, "Invalid email or password.");
     }
 

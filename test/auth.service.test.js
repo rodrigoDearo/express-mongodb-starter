@@ -153,16 +153,40 @@ test("signin checks a password even when the user does not exist", async () => {
 
   mock.method(userRepository, "findUserByEmailOrUsername", async () => null);
   const compare = mock.method(bcrypt, "compare");
+
   const attempt = "not-the-real-one";
 
   await assert.rejects(
     authService.signin({ email: "nobody@test.dev", password: attempt }),
     { status: 401, message: "Invalid email or password." },
   );
+
   assert.equal(compare.mock.callCount(), 1);
   const [compared, hash] = compare.mock.calls[0].arguments;
   assert.equal(compared, attempt);
   assert.equal(bcrypt.getRounds(hash), signupRounds);
+
+  compare.mock.resetCalls();
+
+  const spacedAttempt = "  not-the-real-one  ";
+
+  await assert.rejects(
+    authService.signin({
+      email: "nobody@test.dev",
+      password: spacedAttempt,
+    }),
+    { status: 401, message: "Invalid email or password." },
+  );
+
+  assert.equal(compare.mock.callCount(), 2);
+
+  const firstComparison = compare.mock.calls[0].arguments;
+  const secondComparison = compare.mock.calls[1].arguments;
+
+  assert.equal(firstComparison[0], spacedAttempt);
+  assert.equal(secondComparison[0], spacedAttempt.trim());
+  assert.equal(bcrypt.getRounds(firstComparison[1]), signupRounds);
+  assert.equal(bcrypt.getRounds(secondComparison[1]), signupRounds);
 });
 
 test("signin issues an access token and starts a session", async () => {
